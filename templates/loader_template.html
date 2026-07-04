@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Isolated Content Loader</title>
+    <style>
+        /* 親（WordPress側）のスタイルをリセットし、スクロールを止める */
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            overflow: hidden !important;
+            background: #000 !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 
+        【最終手段: IFRAME ISOLATION PROTOCOL】
+        WordPress等の外部CSS干渉を100%遮断するため、
+        全画面iframeを生成し、その中にコンテンツを描画します。
+    -->
+    <script>
+        (function() {
+            // 1. iframe要素の作成
+            var iframe = document.createElement('iframe');
+            
+            // 2. iframeのスタイル設定（全画面固定・最前面）
+            iframe.style.position = 'fixed';
+            iframe.style.top = '0';
+            iframe.style.left = '0';
+            iframe.style.width = '100vw';
+            iframe.style.height = '100vh';
+            iframe.style.border = 'none';
+            iframe.style.zIndex = '2147483647';
+            iframe.style.backgroundColor = '#010409';
+            
+            // 3. WordPress管理バーの考慮
+            if (document.body.classList.contains('admin-bar')) {
+                var offset = window.innerWidth > 782 ? 32 : 46;
+                iframe.style.height = 'calc(100vh - ' + offset + 'px)';
+                iframe.style.top = offset + 'px';
+            }
+            
+            // 4. コンテンツの内容（Pythonスクリプトによって置換される）
+            var osContent = `{{CONTENT}}`;
+            
+            // 5. iframeに中身を書き込む
+            document.body.appendChild(iframe);
+            var doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(osContent);
+            doc.close();
+
+            // 6. 親元のスクロールを完全に無効化（二重スクロール防止）
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            document.body.style.height = '100vh';
+            
+        })();
+    </script>
+</body>
+</html>
